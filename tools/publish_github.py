@@ -142,7 +142,7 @@ def default_notes(tag: str, version: str) -> str:
         "平台 → 小工具 → 安装插件 → 上传本 zip（`%s/` 结构，含 plugin.json）\n\n"
         "## 说明\n"
         "- docx 用标准库解析，不依赖 python-docx；依赖仅 openpyxl / pymysql\n"
-        "- 与桌面版同源的解析内核，同一份 Word 解析结果逐格一致\n" % (tag, version, KEY))
+        "- 与桌面版同源的解析内核，同一份 Word 解析结果逐格一致\n" % (tag, KEY))
 
 
 def main():
