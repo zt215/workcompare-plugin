@@ -9,3 +9,4 @@ tools/github_token.txt
 tools/_*
 .DS_Store
 Thumbs.db
+_ui_*.png
