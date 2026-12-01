@@ -207,7 +207,7 @@
     var can = !running && (docs >= 2 || xls >= 2);
     $("wcRun").disabled = !can;
     $("wcClear").disabled = running || !files.length;
-    $("wcRun").textContent = docs >= 2 ? "开始对比与核对" : "批量核对 Excel";
+    $("wcRun").textContent = (docs < 2 && xls >= 2) ? "批量核对 Excel" : "开始对比与核对";
   }
 
   function add(list) {

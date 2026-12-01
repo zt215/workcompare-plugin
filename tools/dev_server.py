@@ -48,4 +48,4 @@ def make_app():
 
 
 if __name__ == "__main__":
-    make_app().run(host="127.0.0.1", port=5099, debug=False)
+    make_app().run(host="127.0.0.1", port=int(os.environ.get("WC_PORT", "5099")), debug=False)
