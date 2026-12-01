@@ -1,0 +1,6 @@
+# 平台插件运行依赖（仅限平台白名单内）
+# openpyxl：读写 Excel；pymysql：按登录账号保存勾选项（平台已自带）
+# Word 解析不依赖 python-docx —— 用标准库 zipfile + xml.etree 直接解 OOXML
+# 拼音排序优先用 pypinyin（装了就用），没装则用 GB2312 字节序近似（一级汉字即拼音序）
+openpyxl>=3.1
+pymysql>=1.0

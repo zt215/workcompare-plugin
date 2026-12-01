@@ -1,0 +1,380 @@
+{% extends "plugin_base.html" %}
+{% block title %}研发工时表对比与核对{% endblock %}
+
+{% block body %}
+<style>
+/* 只作用于本页；覆盖平台 iframe 外壳宽度，让文件表和核对明细放得下 */
+.pl-wrap { max-width: 1180px !important; padding: 14px 12px 26px !important; }
+
+.wc-app{
+  font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  font-size:13px; color:#1f2328; line-height:1.6;
+}
+.wc-app *{box-sizing:border-box}
+.wc-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:10px}
+.wc-title{font-size:20px;font-weight:700;color:#0b1f3a;letter-spacing:.3px}
+.wc-sub{color:#6b7684;margin-top:1px;font-size:13px}
+.wc-user{margin-left:auto;color:#6b7684;font-size:12px;background:#f4f6f8;border-radius:999px;padding:3px 12px;white-space:nowrap}
+
+.wc-card{border:1px solid #e3e6ea;border-radius:8px;background:#fff;padding:12px;margin-bottom:10px}
+.wc-card h3{margin:0 0 8px;font-size:13px;color:#374151;font-weight:600;display:flex;align-items:center;gap:6px}
+.wc-card h3 .n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#eaf2fe;color:#1f6feb;font-size:11px;font-weight:700}
+
+.wc-drop{
+  border:1.5px dashed #c9d2dd;border-radius:8px;background:#fbfcfd;
+  color:#8892a0;text-align:center;padding:22px 12px;font-size:13px;cursor:pointer;
+  transition:border-color .12s,background .12s,color .12s;
+}
+.wc-drop:hover,.wc-drop.hot{border-color:#1f6feb;background:#f6faff;color:#1f6feb}
+.wc-drop b{color:#1f6feb}
+.wc-drop .tip{font-size:12px;color:#8a9099;margin-top:6px}
+.wc-drop.hot .tip{color:#4d8cf0}
+
+.wc-tablewrap{border:1px solid #e3e6ea;border-radius:8px;background:#fff;overflow:auto;max-height:300px;margin-top:10px}
+.wc-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.wc-table thead th{position:sticky;top:0;z-index:1;background:#f7f9fb;color:#4a5160;font-weight:600;
+  text-align:left;padding:7px 9px;border-bottom:1px solid #e3e6ea;white-space:nowrap}
+.wc-table tbody td{padding:5px 9px;border-bottom:1px solid #f0f2f5;white-space:nowrap;line-height:1.5}
+.wc-table tbody tr:nth-child(even){background:#fcfdfe}
+.wc-table tbody tr:hover{background:#f5f9ff}
+.wc-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.wc-empty{color:#8a9099;text-align:center;padding:22px 0}
+.wc-badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:999px;background:#f4f5f6;color:#5b6572;border:1px solid #e3e6ea}
+.wc-badge.docx{background:#eaf2fe;color:#1f6feb;border-color:#cfe0ff}
+.wc-badge.xlsx{background:#eaf6ee;color:#1a7f37;border-color:#c6e6cf}
+.wc-del{border:none;background:none;color:#a0a7ae;cursor:pointer;font-size:12px;padding:2px 4px}
+.wc-del:hover{color:#cf222e}
+
+.wc-opts{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #e8ebef}
+.wc-opts .lbl{color:#6b7684;font-size:12px}
+.wc-ck{display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;color:#374151}
+.wc-ck input{margin:0;cursor:pointer;accent-color:#1f6feb}
+
+.wc-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wc-btn{display:inline-flex;align-items:center;gap:5px;cursor:pointer;background:#fff;border:1px solid #d5d9de;
+  border-radius:6px;padding:6px 12px;font-size:13px;font-family:inherit;color:#1f2328;white-space:nowrap;
+  transition:background .12s,border-color .12s;text-decoration:none}
+.wc-btn:hover:not(:disabled){background:#f3f5f7;border-color:#b9c0c8}
+.wc-btn:disabled{color:#a0a7ae;background:#f4f5f6;cursor:not-allowed}
+.wc-btn.primary{background:#1f6feb;color:#fff;border:none;padding:7px 18px;font-weight:600}
+.wc-btn.primary:hover:not(:disabled){background:#1a62d2}
+.wc-btn.primary:disabled{background:#9ab8ee}
+.wc-btn.ghost:hover:not(:disabled){color:#cf222e;border-color:#e8b4b4;background:#fdf3f3}
+.wc-count{margin-left:auto;color:#1f6feb;font-weight:600;white-space:nowrap}
+
+.wc-status{display:none;align-items:center;gap:9px;color:#1f6feb;font-size:13px;margin-top:10px}
+.wc-status.on{display:flex}
+.wc-spin{width:16px;height:16px;border:2px solid #cfe0ff;border-top-color:#1f6feb;border-radius:50%;animation:wcSpin .8s linear infinite}
+@keyframes wcSpin{to{transform:rotate(360deg)}}
+
+.wc-result{display:none}
+.wc-result.on{display:block}
+.wc-headline{font-size:14px;font-weight:600;padding:10px 12px;border-radius:8px;background:#eaf6ee;color:#1a7f37;border:1px solid #c6e6cf}
+.wc-headline.bad{background:#fdf3f3;color:#cf222e;border-color:#f0c9c9}
+.wc-headline.warn{background:#fdf7e8;color:#9a6a00;border-color:#f0e0b8}
+.wc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.wc-chip{background:#f7f9fb;border:1px solid #e3e6ea;border-radius:8px;padding:5px 11px;font-size:12px;color:#5b6572}
+.wc-chip b{color:#0b1f3a;font-size:14px;margin-left:5px;font-variant-numeric:tabular-nums}
+.wc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wc-warn{margin-top:10px;font-size:12px;color:#9a6a00;background:#fdf7e8;border:1px solid #f0e0b8;border-radius:6px;padding:7px 10px}
+.wc-logs{margin-top:10px}
+.wc-logs summary{cursor:pointer;color:#6b7684;font-size:12px;outline:none}
+.wc-logs pre{margin:6px 0 0;background:#0f1722;color:#c9d6e5;border-radius:6px;padding:9px 11px;
+  font-size:11.5px;line-height:1.7;max-height:220px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.wc-files{margin-top:10px;font-size:12px;color:#5b6572}
+.wc-files span{display:inline-block;background:#f7f9fb;border:1px solid #e8ebef;border-radius:6px;padding:2px 8px;margin:3px 6px 0 0}
+.wc-err{display:none;margin-top:10px;font-size:12.5px;color:#cf222e;background:#fdf3f3;border:1px solid #f0c9c9;border-radius:6px;padding:8px 10px;white-space:pre-wrap}
+.wc-err.on{display:block}
+</style>
+
+<div class="wc-app">
+  <div class="wc-head">
+    <div>
+      <div class="wc-title">研发工时表对比与核对</div>
+      <div class="wc-sub">多份 Word 逐格比；一致才生成分摊表 / 考勤表 / 项目管理表，并和原版 Excel 核对</div>
+    </div>
+    <div class="wc-user">当前账号：{{ (user or {}).get('name') or (user or {}).get('username') or '已登录' }}</div>
+  </div>
+
+  <div class="wc-card">
+    <h3><span class="n">1</span>选文件（整页都能拖）</h3>
+    <div class="wc-drop" id="wcDrop">
+      把文件拖到页面任意位置，或点这里选择
+      <div class="tip">
+        Word 2 份以上（.docx）→ 对比生成；再拖原版 Excel（分摊 / 考勤 / 项目表）→ 生成后自动核对<br>
+        只拖 Excel（同类型 2 份起）→ 批量核对：第 1 份当原版，其余各自与它比
+      </div>
+      <input type="file" id="wcInput" multiple accept=".docx,.xlsx" hidden>
+    </div>
+
+    <div class="wc-tablewrap" id="wcWrap" style="display:none">
+      <table class="wc-table">
+        <thead><tr><th style="width:42px">#</th><th>文件名</th><th style="width:120px">类型</th><th style="width:88px">大小</th><th style="width:52px"></th></tr></thead>
+        <tbody id="wcBody"></tbody>
+      </table>
+    </div>
+
+    <div class="wc-opts">
+      <span class="lbl">生成：</span>
+      <label class="wc-ck"><input type="checkbox" id="opt_alloc" {% if opts.alloc %}checked{% endif %}>月度分摊表</label>
+      <label class="wc-ck"><input type="checkbox" id="opt_att" {% if opts.att %}checked{% endif %}>月考勤表</label>
+      <label class="wc-ck"><input type="checkbox" id="opt_proj" {% if opts.proj %}checked{% endif %}>项目管理表</label>
+      <span class="lbl" style="margin-left:6px">核对：</span>
+      <label class="wc-ck"><input type="checkbox" id="opt_rec_alloc" {% if opts.rec_alloc %}checked{% endif %}>分摊</label>
+      <label class="wc-ck"><input type="checkbox" id="opt_rec_att" {% if opts.rec_att %}checked{% endif %}>考勤</label>
+      <label class="wc-ck"><input type="checkbox" id="opt_rec_proj" {% if opts.rec_proj %}checked{% endif %}>项目表</label>
+      <label class="wc-ck" style="margin-left:6px"><input type="checkbox" id="opt_ignore_sign" {% if opts.ignore_sign %}checked{% endif %}>忽略签字列</label>
+    </div>
+  </div>
+
+  <div class="wc-card">
+    <div class="wc-toolbar">
+      <button class="wc-btn primary" id="wcRun" disabled>开始对比与核对</button>
+      <button class="wc-btn ghost" id="wcClear" disabled>清空</button>
+      <span class="wc-count" id="wcCount">尚未选择文件</span>
+    </div>
+    <div class="wc-status" id="wcStatus"><span class="wc-spin"></span><span id="wcStatusText">正在处理…</span></div>
+    <div class="wc-err" id="wcErr"></div>
+  </div>
+
+  <div class="wc-card wc-result" id="wcResult">
+    <h3><span class="n">2</span>结果</h3>
+    <div class="wc-headline" id="wcHeadline"></div>
+    <div class="wc-chips" id="wcChips"></div>
+    <div class="wc-tablewrap" id="wcDetailWrap" style="display:none">
+      <table class="wc-table">
+        <thead><tr><th>核对内容</th><th style="width:88px">条数</th><th style="width:88px">一致</th><th style="width:96px">不一致</th></tr></thead>
+        <tbody id="wcDetailBody"></tbody>
+      </table>
+    </div>
+    <div class="wc-warn" id="wcHint" style="display:none"></div>
+    <div class="wc-actions">
+      <a class="wc-btn primary" id="wcDownload" href="#" style="display:none">下载全部结果（zip）</a>
+      <button class="wc-btn" id="wcAgain" style="display:none">再跑一次</button>
+    </div>
+    <div class="wc-files" id="wcFiles"></div>
+    <details class="wc-logs" id="wcLogsWrap" style="display:none">
+      <summary>处理日志</summary>
+      <pre id="wcLogs"></pre>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var files = [];
+  var running = false;
+  var timer = null;
+
+  function ext(name) {
+    var i = name.lastIndexOf(".");
+    return i < 0 ? "" : name.slice(i + 1).toLowerCase();
+  }
+
+  function guessType(name) {
+    var e = ext(name);
+    if (e === "docx") return { text: "Word", cls: "docx" };
+    if (e !== "xlsx") return { text: "不支持", cls: "" };
+    if (name.indexOf("分摊") >= 0) return { text: "Excel·分摊", cls: "xlsx" };
+    if (name.indexOf("考勤") >= 0 || name.indexOf("占比") >= 0) return { text: "Excel·考勤", cls: "xlsx" };
+    if (name.indexOf("项目管理") >= 0 || name.indexOf("项目列表") >= 0) return { text: "Excel·项目表", cls: "xlsx" };
+    if (name.indexOf("分配查询") >= 0) return { text: "Excel·查询表", cls: "xlsx" };
+    return { text: "Excel", cls: "xlsx" };
+  }
+
+  function kb(n) { return n < 1024 * 1024 ? (n / 1024).toFixed(0) + " KB" : (n / 1048576).toFixed(1) + " MB"; }
+
+  function render() {
+    var wrap = $("wcWrap"), body = $("wcBody");
+    wrap.style.display = files.length ? "block" : "none";
+    body.innerHTML = "";
+    files.forEach(function (f, i) {
+      var t = guessType(f.name);
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td class='num'>" + (i + 1) + "</td>" +
+        "<td title='" + f.name.replace(/'/g, "&#39;") + "'>" + f.name + "</td>" +
+        "<td><span class='wc-badge " + t.cls + "'>" + t.text + "</span></td>" +
+        "<td class='num'>" + kb(f.size) + "</td>" +
+        "<td><button class='wc-del' data-i='" + i + "' title='移除'>✕</button></td>";
+      body.appendChild(tr);
+    });
+    var docs = files.filter(function (f) { return ext(f.name) === "docx"; }).length;
+    var xls = files.filter(function (f) { return ext(f.name) === "xlsx"; }).length;
+    $("wcCount").textContent = files.length
+      ? ("Word " + docs + " 份" + (xls ? " · Excel " + xls + " 份" : ""))
+      : "尚未选择文件";
+    var can = !running && (docs >= 2 || xls >= 2);
+    $("wcRun").disabled = !can;
+    $("wcClear").disabled = running || !files.length;
+    $("wcRun").textContent = docs >= 2 ? "开始对比与核对" : "批量核对 Excel";
+  }
+
+  function add(list) {
+    var bad = [];
+    Array.prototype.forEach.call(list, function (f) {
+      var e = ext(f.name);
+      if (e !== "docx" && e !== "xlsx") { bad.push(f.name); return; }
+      var dup = files.some(function (x) { return x.name === f.name && x.size === f.size; });
+      if (!dup) files.push(f);
+    });
+    if (bad.length) showErr("只支持 .docx / .xlsx，已跳过：" + bad.join("、"));
+    else hideErr();
+    render();
+  }
+
+  function showErr(msg) { var e = $("wcErr"); e.textContent = msg; e.classList.add("on"); }
+  function hideErr() { $("wcErr").classList.remove("on"); }
+
+  // 拖拽：整个页面都接
+  ["dragenter", "dragover"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (!e.dataTransfer || Array.prototype.indexOf.call(e.dataTransfer.types || [], "Files") < 0) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = "copy"; $("wcDrop").classList.add("hot");
+    });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) {
+      if (ev === "drop") e.preventDefault();
+      if (ev === "dragleave" && e.relatedTarget) return;
+      $("wcDrop").classList.remove("hot");
+    });
+  });
+  document.addEventListener("drop", function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) add(e.dataTransfer.files);
+  });
+  $("wcDrop").addEventListener("click", function () { $("wcInput").click(); });
+  $("wcInput").addEventListener("change", function () { add(this.files); this.value = ""; });
+
+  $("wcBody").addEventListener("click", function (e) {
+    var btn = e.target.closest(".wc-del");
+    if (!btn) return;
+    files.splice(parseInt(btn.getAttribute("data-i"), 10), 1);
+    render();
+  });
+
+  $("wcClear").addEventListener("click", function () {
+    files = []; render(); $("wcResult").classList.remove("on"); hideErr();
+  });
+
+  function opts() {
+    var o = {};
+    ["alloc", "att", "proj", "rec_alloc", "rec_att", "rec_proj", "ignore_sign"].forEach(function (k) {
+      o[k] = $("opt_" + k).checked;
+    });
+    return o;
+  }
+
+  function setBusy(on) {
+    running = on;
+    $("wcStatus").classList.toggle("on", on);
+    $("wcRun").disabled = on;
+    $("wcClear").disabled = on;
+    $("wcAgain").disabled = on;
+    if (on) {
+      var t0 = Date.now();
+      $("wcStatusText").textContent = "正在处理，请稍候…（Word 多时约需十几秒到 1 分钟）";
+      timer = setInterval(function () {
+        $("wcStatusText").textContent = "正在处理…已用 " + Math.round((Date.now() - t0) / 1000) + " 秒";
+      }, 1000);
+    } else if (timer) {
+      clearInterval(timer); timer = null;
+    }
+    render();
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function showResult(d) {
+    $("wcResult").classList.add("on");
+    var h = $("wcHeadline");
+    h.textContent = d.headline || "完成";
+    h.className = "wc-headline" + (d.stopped ? " bad" : (d.details && d.details.some(function (x) { return x.bad; }) ? " warn" : ""));
+
+    var chips = $("wcChips");
+    chips.innerHTML = "";
+    (d.stats || []).forEach(function (s) {
+      var el = document.createElement("div");
+      el.className = "wc-chip";
+      el.innerHTML = esc(s.label) + "<b>" + esc(s.value) + "</b>";
+      chips.appendChild(el);
+    });
+    if (d.elapsed) {
+      var el2 = document.createElement("div");
+      el2.className = "wc-chip";
+      el2.innerHTML = "耗时<b>" + d.elapsed + " 秒</b>";
+      chips.appendChild(el2);
+    }
+
+    var det = d.details || [];
+    $("wcDetailWrap").style.display = det.length ? "block" : "none";
+    var tb = $("wcDetailBody");
+    tb.innerHTML = "";
+    det.forEach(function (x) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + esc(x.name) + "</td><td class='num'>" + (x.total || 0) +
+        "</td><td class='num'>" + (x.same || 0) + "</td><td class='num' style='color:" +
+        ((x.bad || 0) ? "#cf222e" : "#1a7f37") + ";font-weight:" + ((x.bad || 0) ? "600" : "400") + "'>" +
+        (x.bad || 0) + "</td>";
+      tb.appendChild(tr);
+    });
+
+    var hint = [];
+    if (d.hint) hint.push(d.hint);
+    (d.warnings || []).forEach(function (w) { hint.push(w); });
+    $("wcHint").style.display = hint.length ? "block" : "none";
+    $("wcHint").textContent = hint.join("；");
+
+    var dl = $("wcDownload");
+    if (d.download) {
+      dl.href = d.download; dl.style.display = "inline-flex";
+      dl.textContent = "下载全部结果（" + (d.files ? d.files.length : 0) + " 个文件）";
+    } else {
+      dl.style.display = "none";
+    }
+    $("wcAgain").style.display = "inline-flex";
+
+    var fl = $("wcFiles");
+    fl.innerHTML = (d.files || []).map(function (f) {
+      return "<span>" + esc(f.name) + " · " + f.size_kb + " KB</span>";
+    }).join("");
+
+    var logs = d.logs || [];
+    $("wcLogsWrap").style.display = logs.length ? "block" : "none";
+    $("wcLogs").textContent = logs.join("\n");
+  }
+
+  $("wcRun").addEventListener("click", function () {
+    if (running || !files.length) return;
+    hideErr();
+    $("wcResult").classList.remove("on");
+    var fd = new FormData();
+    files.forEach(function (f) { fd.append("files", f, f.name); });
+    fd.append("opts", JSON.stringify(opts()));
+    setBusy(true);
+    fetch("api/run", { method: "POST", body: fd, credentials: "same-origin" })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+      .then(function (res) {
+        setBusy(false);
+        if (!res.ok || !res.body.ok) {
+          showErr((res.body && res.body.error) || "处理失败");
+          return;
+        }
+        showResult(res.body);
+      })
+      .catch(function (e) {
+        setBusy(false);
+        showErr("请求失败：" + e.message + "（网络中断或文件过大，可减少文件后重试）");
+      });
+  });
+
+  $("wcAgain").addEventListener("click", function () { $("wcRun").click(); });
+
+  render();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,11 @@
+{
+  "key": "workcompare",
+  "name": "研发工时表对比与核对",
+  "icon": "🔍",
+  "version": "1.0.0",
+  "desc": "多份 Word 工时表逐格对比，一致才生成分摊表/考勤表/项目管理表；再与原版 Excel 核对，多组结果合并成一份报告",
+  "author": "一合科技",
+  "blueprint": "views:bp",
+  "url_prefix": "/p/workcompare",
+  "timeout": 900
+}
